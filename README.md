@@ -80,7 +80,9 @@ CI runs these tests against both versions: all must fail on the baseline and pas
 - **Alerts:** API down, over 5% errors, p95 over 500 ms, Redis failing ([rules](monitoring/prometheus/alerts.yml)). They show in Prometheus; add Alertmanager to send messages.
 - **Health:** `/health` returns 503 if the database is down, and `degraded` if only Redis is
 
-<!-- dashboard -->
+The dashboard during a load test in CI, with 20 users:
+
+![Grafana dashboard with requests, response times, failures, cache hits and queries](docs/dashboard.png)
 
 ## Run it
 

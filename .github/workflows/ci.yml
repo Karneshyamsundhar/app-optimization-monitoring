@@ -6,7 +6,7 @@ on:
   pull_request:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   test:
@@ -62,11 +62,9 @@ jobs:
           google-chrome --headless --window-size=1400,1000 --virtual-time-budget=20000 \
             --screenshot=dashboard.png \
             "http://localhost:3000/d/store-api/store-api?from=now-2m&to=now&kiosk&theme=light"
-      - name: Save the picture
-        run: |
-          mv dashboard.png docs/dashboard.png
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/dashboard.png && git commit -m "Add dashboard screenshot" && git push
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dashboard
+          path: dashboard.png
       - if: failure()
         run: docker compose logs --tail 50

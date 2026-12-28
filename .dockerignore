@@ -5,5 +5,4 @@
 docs
 tests
 loadtest
-baseline
 **/__pycache__

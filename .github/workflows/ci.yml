@@ -68,3 +68,19 @@ jobs:
           path: dashboard.png
       - if: failure()
         run: docker compose logs --tail 50
+
+  demo-image:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and smoke test the demo with the memory limit of the free host
+        run: |
+          docker build -t demo -f demo/Dockerfile .
+          docker run -d --name demo --memory 512m -p 8000:8000 demo
+          curl --fail -s --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8000/health
+          curl --fail -s "http://localhost:8000/before/orders?status=pending" | jq -e '.orders | length == 20'
+          curl --fail -s "http://localhost:8000/orders?status=pending" | jq -e '.orders | length == 20'
+          docker stats --no-stream demo
+      - if: failure()
+        run: docker logs demo

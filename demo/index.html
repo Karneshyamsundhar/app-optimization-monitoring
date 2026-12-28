@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slow API, fast API</title>
+<style>
+  :root { --ink:#17252d; --muted:#566771; --line:#d3dce1; --before:#b4532a; --after:#1f6f8b; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:17px/1.55 system-ui,sans-serif; color:var(--ink); background:#f3f6f7; }
+  main { max-width:880px; margin:0 auto; padding:40px 20px; }
+  h1 { margin:0 0 8px; font-size:2rem; line-height:1.2; }
+  p { margin:0 0 14px; max-width:65ch; } .muted { color:var(--muted); font-size:.93rem; }
+  a { color:var(--after); }
+  button { font:inherit; font-weight:600; color:#fff; background:var(--after); border:0; border-radius:6px; padding:11px 22px; margin:8px 0 24px; cursor:pointer; }
+  button:disabled { opacity:.55; cursor:default; }
+  :focus-visible { outline:3px solid #8cc4d8; outline-offset:2px; }
+  section { background:#fff; border:1px solid var(--line); border-radius:8px; padding:20px; margin-bottom:16px; }
+  h2 { font-size:1.08rem; margin:0; }
+  .row { display:grid; grid-template-columns:60px 1fr 190px; gap:12px; align-items:center; margin-top:12px; font-variant-numeric:tabular-nums; }
+  .track { height:18px; } .bar { height:100%; width:0; border-radius:3px; }
+  .before { background:var(--before); } .after { background:var(--after); }
+  .error { color:#a32222; }
+  @media (max-width:600px) { .row { grid-template-columns:54px 1fr; } .result { grid-column:2; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>One store API, before and after optimization</h1>
+  <p>Both versions run here on the same database. Press the button to send each request to both and compare the time spent on the server and the number of database queries.</p>
+  <button id="run">Run the comparison</button>
+  <p id="status" role="status" class="muted"></p>
+  <div id="tests"></div>
+  <p class="muted">Each time is the middle one of 5 requests. The indexes are on for both versions here, so the gap comes from better queries and the Redis cache. The full benchmark, which includes the indexes, is on <a href="https://github.com/Karneshyamsundhar/app-optimization-monitoring">GitHub</a>. More: <a href="/docs">API docs</a>, <a href="/metrics">live metrics</a>.</p>
+</main>
+<script>
+const TESTS = [
+  ["A page of 20 pending orders", "/orders?status=pending"],
+  ["Summary of one customer", "/customers/1/summary"],
+  ["Top products of the last 30 days", "/reports/top-products"],
+];
+const VERSIONS = [["Before", "before", "/before"], ["After", "after", ""]];
+const $ = (id) => document.getElementById(id);
+
+const cards = TESTS.map(([title]) => {
+  const card = document.createElement("section");
+  const heading = document.createElement("h2");
+  heading.textContent = title;
+  card.append(heading);
+  const rows = VERSIONS.map(([label, style]) => {
+    const row = document.createElement("div");
+    row.className = "row";
+    row.innerHTML = `<span>${label}</span><div class="track"><div class="bar ${style}"></div></div><span class="result muted">Not run yet</span>`;
+    card.append(row);
+    return row;
+  });
+  $("tests").append(card);
+  return rows;
+});
+
+async function measure(path) {
+  const runs = [];
+  for (let i = 0; i < 5; i++) {
+    const response = await fetch(path, { cache: "no-store" });
+    if (!response.ok) throw new Error("The demo did not answer. Try again in a moment.");
+    await response.arrayBuffer();
+    const timing = response.headers.get("Server-Timing");
+    runs.push({
+      ms: Number(timing.match(/total;dur=([\d.]+)/)[1]),
+      queries: Number(timing.match(/desc="(\d+)/)[1]),
+    });
+  }
+  return runs.sort((a, b) => a.ms - b.ms)[2];
+}
+
+$("run").onclick = async () => {
+  $("run").disabled = true;
+  $("status").className = "muted";
+  try {
+    for (const [i, [title, path]] of TESTS.entries()) {
+      $("status").textContent = `Testing: ${title}…`;
+      const results = [];
+      for (const [, , prefix] of VERSIONS) results.push(await measure(prefix + path));
+      const slowest = Math.max(...results.map((r) => r.ms), 0.1);
+      results.forEach((r, j) => {
+        cards[i][j].querySelector(".bar").style.width = `${Math.max((r.ms / slowest) * 100, 0.5)}%`;
+        const unit = r.queries === 1 ? "query" : "queries";
+        cards[i][j].querySelector(".result").textContent = `${r.ms} ms, ${r.queries} ${unit}`;
+      });
+    }
+    $("status").textContent = "Done. Run it again to see how the times vary.";
+  } catch (error) {
+    $("status").textContent = error.message;
+    $("status").className = "error";
+  } finally {
+    $("run").disabled = false;
+  }
+};
+</script>
+</body>
+</html>

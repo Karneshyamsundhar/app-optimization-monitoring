@@ -1,0 +1,211 @@
+{
+  "stages": {
+    "Baseline": {
+      "Customer summary": {
+        "requests": 60,
+        "failures": 0,
+        "rps": 1.8,
+        "p50": 2300.0,
+        "p95": 3100.0
+      },
+      "Orders by customer": {
+        "requests": 79,
+        "failures": 0,
+        "rps": 2.4,
+        "p50": 3000.0,
+        "p95": 4400.0
+      },
+      "Orders by status": {
+        "requests": 29,
+        "failures": 0,
+        "rps": 0.9,
+        "p50": 4600.0,
+        "p95": 5700.0
+      },
+      "Place an order": {
+        "requests": 20,
+        "failures": 0,
+        "rps": 0.6,
+        "p50": 1300.0,
+        "p95": 2000.0
+      },
+      "Top products": {
+        "requests": 27,
+        "failures": 0,
+        "rps": 0.8,
+        "p50": 2000.0,
+        "p95": 2600.0
+      },
+      "Aggregated": {
+        "requests": 215,
+        "failures": 0,
+        "rps": 6.6,
+        "p50": 2500.0,
+        "p95": 4800.0
+      }
+    },
+    "+ SQL indexes": {
+      "Customer summary": {
+        "requests": 569,
+        "failures": 0,
+        "rps": 19.0,
+        "p50": 19.0,
+        "p95": 120.0
+      },
+      "Orders by customer": {
+        "requests": 662,
+        "failures": 0,
+        "rps": 22.1,
+        "p50": 56.0,
+        "p95": 230.0
+      },
+      "Orders by status": {
+        "requests": 323,
+        "failures": 0,
+        "rps": 10.8,
+        "p50": 76.0,
+        "p95": 290.0
+      },
+      "Place an order": {
+        "requests": 177,
+        "failures": 0,
+        "rps": 5.9,
+        "p50": 23.0,
+        "p95": 100.0
+      },
+      "Top products": {
+        "requests": 358,
+        "failures": 0,
+        "rps": 11.9,
+        "p50": 160.0,
+        "p95": 270.0
+      },
+      "Aggregated": {
+        "requests": 2089,
+        "failures": 0,
+        "rps": 69.6,
+        "p50": 57.0,
+        "p95": 240.0
+      }
+    },
+    "+ Refactored queries": {
+      "Customer summary": {
+        "requests": 671,
+        "failures": 0,
+        "rps": 22.3,
+        "p50": 8.0,
+        "p95": 47.0
+      },
+      "Orders by customer": {
+        "requests": 843,
+        "failures": 0,
+        "rps": 28.1,
+        "p50": 10.0,
+        "p95": 52.0
+      },
+      "Orders by status": {
+        "requests": 390,
+        "failures": 0,
+        "rps": 13.0,
+        "p50": 11.0,
+        "p95": 54.0
+      },
+      "Place an order": {
+        "requests": 217,
+        "failures": 0,
+        "rps": 7.2,
+        "p50": 15.0,
+        "p95": 86.0
+      },
+      "Top products": {
+        "requests": 397,
+        "failures": 0,
+        "rps": 13.2,
+        "p50": 120.0,
+        "p95": 300.0
+      },
+      "Aggregated": {
+        "requests": 2518,
+        "failures": 0,
+        "rps": 83.8,
+        "p50": 14.0,
+        "p95": 170.0
+      }
+    },
+    "+ Redis cache": {
+      "Customer summary": {
+        "requests": 730,
+        "failures": 0,
+        "rps": 24.3,
+        "p50": 3.0,
+        "p95": 6.0
+      },
+      "Orders by customer": {
+        "requests": 969,
+        "failures": 0,
+        "rps": 32.3,
+        "p50": 4.0,
+        "p95": 6.0
+      },
+      "Orders by status": {
+        "requests": 479,
+        "failures": 0,
+        "rps": 16.0,
+        "p50": 4.0,
+        "p95": 7.0
+      },
+      "Place an order": {
+        "requests": 253,
+        "failures": 0,
+        "rps": 8.4,
+        "p50": 5.0,
+        "p95": 9.0
+      },
+      "Top products": {
+        "requests": 496,
+        "failures": 0,
+        "rps": 16.5,
+        "p50": 2.0,
+        "p95": 4.0
+      },
+      "Aggregated": {
+        "requests": 2927,
+        "failures": 0,
+        "rps": 97.5,
+        "p50": 3.0,
+        "p95": 7.0
+      }
+    }
+  },
+  "plans": {
+    "before": {
+      "Orders of one customer": {
+        "scan": "Seq Scan",
+        "ms": 12.984
+      },
+      "Items of one order": {
+        "scan": "Seq Scan",
+        "ms": 17.766
+      },
+      "Customer by email": {
+        "scan": "Seq Scan",
+        "ms": 5.477
+      }
+    },
+    "after": {
+      "Orders of one customer": {
+        "scan": "Bitmap Heap Scan",
+        "ms": 0.023
+      },
+      "Items of one order": {
+        "scan": "Index Scan",
+        "ms": 0.008
+      },
+      "Customer by email": {
+        "scan": "Index Scan",
+        "ms": 0.007
+      }
+    }
+  },
+  "orders": 200000
+}

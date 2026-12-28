@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: store, POSTGRES_PASSWORD: store, POSTGRES_DB: store_test }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U store" --health-interval 3s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check . && ruff format --check .
+      - run: pytest
+      - name: Prove that the regression tests catch the original bugs
+        run: |
+          pytest tests/test_regressions.py --target baseline | tee result.txt || true
+          grep -qE '^=+ 13 failed' result.txt && ! grep -q ' passed' result.txt
+
+  stack:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: docker compose up --build --detach --wait --wait-timeout 180 api prometheus grafana
+      - run: docker compose exec -T prometheus promtool check rules /etc/prometheus/alerts.yml
+      - name: Load test (fails if p95 is above 300 ms or any request fails)
+        env:
+          MAX_P95_MS: 300
+        run: |
+          pip install locust
+          locust -f loadtest/locustfile.py --headless --host http://localhost:8000 \
+            -u 20 -r 20 -t 30s --only-summary
+      - name: Check that metrics reach Prometheus
+        run: |
+          curl --fail -sG http://localhost:9090/api/v1/query \
+            --data-urlencode 'query=sum(http_request_duration_seconds_count)' \
+            | jq -e '.data.result[0].value[1] | tonumber > 100'
+      - if: failure()
+        run: docker compose logs --tail 50

@@ -2,6 +2,10 @@
 
 A store API made fast, then watched. It has a slow "before" version and an optimized "after" version with the same endpoints, so every improvement is measured under the same load.
 
+**Live demo:** https://app-optimization-monitoring.onrender.com (compare both versions yourself)
+
+It runs on a free host that sleeps when idle, so the first visit can take a minute.
+
 **Stack:** Python, FastAPI, PostgreSQL, Redis, Locust, Prometheus, Grafana, pytest, Docker, GitHub Actions
 
 **Result: p95 response time fell from 4,800 ms to 7 ms** with 20 users at once and 200,000 orders.
@@ -105,6 +109,12 @@ pytest tests/test_regressions.py --target baseline   # see the original bugs
 python -m db.setup              # recreates the sample data
 python -m loadtest.benchmark    # about 2.5 minutes; updates docs/
 ```
+
+## Hosted demo
+
+![The demo page comparing time and query counts for both versions](docs/demo.png)
+
+[demo/](demo) runs both versions, PostgreSQL and Redis in one small container with 20,000 orders. It is read-only and resets on restart. That suits a free host, not production. Render deploys it after CI passes.
 
 ## Trade-offs
 

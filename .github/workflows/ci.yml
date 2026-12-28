@@ -51,11 +51,20 @@ jobs:
         run: |
           pip install locust
           locust -f loadtest/locustfile.py --headless --host http://localhost:8000 \
-            -u 20 -r 20 -t 30s --only-summary
+            -u 20 -r 20 -t 90s --only-summary
       - name: Check that metrics reach Prometheus
         run: |
           curl --fail -sG http://localhost:9090/api/v1/query \
             --data-urlencode 'query=sum(http_request_duration_seconds_count)' \
             | jq -e '.data.result[0].value[1] | tonumber > 100'
+      - name: Take a picture of the Grafana dashboard
+        run: |
+          google-chrome --headless --window-size=1400,1000 --virtual-time-budget=20000 \
+            --screenshot=dashboard.png \
+            "http://localhost:3000/d/store-api/store-api?from=now-2m&to=now&kiosk&theme=light"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dashboard
+          path: dashboard.png
       - if: failure()
         run: docker compose logs --tail 50

@@ -20,6 +20,7 @@
   .row { display:grid; grid-template-columns:60px 1fr 190px; gap:12px; align-items:center; margin-top:12px; font-variant-numeric:tabular-nums; }
   .track { height:18px; } .bar { height:100%; width:0; border-radius:3px; }
   .before { background:var(--before); } .after { background:var(--after); }
+  #waking { background:#dcebfa; padding:10px 14px; border-radius:6px; }
   .error { color:#a32222; }
   @media (max-width:600px) { .row { grid-template-columns:54px 1fr; } .result { grid-column:2; } }
 </style>
@@ -28,6 +29,7 @@
 <main>
   <h1>One store API, before and after optimization</h1>
   <p>Both versions run here on the same database. Press the button to send each request to both and compare the time spent on the server and the number of database queries.</p>
+  <p id="waking" role="status" hidden>The free demo server is waking up, which can take a minute. You can press the button now, and the comparison will start as soon as it is ready.</p>
   <button id="run">Run the comparison</button>
   <p id="status" role="status" class="muted"></p>
   <div id="tests"></div>
@@ -58,6 +60,32 @@ const cards = TESTS.map(([title]) => {
   return rows;
 });
 
+// The hosted demo serves this page from an always-on static site, but its free API server
+// sleeps when idle. Requests wait here until the server is up.
+async function isUp() {
+  try {
+    const response = await fetch("/health", { cache: "no-store", signal: AbortSignal.timeout(60000) });
+    // While the server starts, the host can answer with a page of its own.
+    return response.ok ? await response.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+async function waitForServer() {
+  const start = Date.now();
+  const timer = setTimeout(() => { $("waking").hidden = false; }, 1000);
+  let health = await isUp();
+  while (!health && Date.now() - start < 180000) {
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    health = await isUp();
+  }
+  clearTimeout(timer);
+  $("waking").hidden = true;
+  return health;
+}
+const serverReady = waitForServer();
+
 async function measure(path) {
   const runs = [];
   for (let i = 0; i < 5; i++) {
@@ -77,6 +105,8 @@ $("run").onclick = async () => {
   $("run").disabled = true;
   $("status").className = "muted";
   try {
+    $("status").textContent = "Waiting for the server…";
+    await serverReady;
     for (const [i, [title, path]] of TESTS.entries()) {
       $("status").textContent = `Testing: ${title}…`;
       const results = [];

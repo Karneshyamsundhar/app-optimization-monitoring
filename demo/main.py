@@ -10,7 +10,7 @@ from fastapi.responses import FileResponse, JSONResponse
 import app.main
 import baseline.main
 
-PAGE = Path(__file__).parent / "index.html"
+PAGE = Path(__file__).parent / "static" / "index.html"
 
 
 def create_app() -> FastAPI:

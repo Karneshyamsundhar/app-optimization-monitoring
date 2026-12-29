@@ -9,3 +9,15 @@ services:
     region: singapore
     healthCheckPath: /health
     autoDeployTrigger: checksPass
+
+  # The page. Static sites are always on, so it opens at once while the API wakes up.
+  - type: web
+    name: app-optimization-demo
+    runtime: static
+    buildCommand: "true"
+    staticPublishPath: ./demo/static
+    autoDeployTrigger: checksPass
+    routes:
+      - type: rewrite
+        source: /*
+        destination: https://app-optimization-monitoring.onrender.com/*

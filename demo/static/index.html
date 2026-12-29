@@ -33,7 +33,7 @@
   <button id="run">Run the comparison</button>
   <p id="status" role="status" class="muted"></p>
   <div id="tests"></div>
-  <p class="muted">Each time is the middle one of 5 requests. The indexes are on for both versions here, so the gap comes from better queries and the Redis cache. The full benchmark, which includes the indexes, is on <a href="https://github.com/Karneshyamsundhar/app-optimization-monitoring">GitHub</a>. More: <a href="/docs">API docs</a>, <a href="/metrics">live metrics</a>.</p>
+  <p class="muted">Each time is the middle one of 3 requests. The indexes are on for both versions here, so the gap comes from better queries and the Redis cache. The full benchmark, which includes the indexes, is on <a href="https://github.com/Karneshyamsundhar/app-optimization-monitoring">GitHub</a>. More: <a href="/docs">API docs</a>, <a href="/metrics">live metrics</a>.</p>
 </main>
 <script>
 const TESTS = [
@@ -88,7 +88,7 @@ const serverReady = waitForServer();
 
 async function measure(path) {
   const runs = [];
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 3; i++) {
     const response = await fetch(path, { cache: "no-store" });
     if (!response.ok) throw new Error("The demo did not answer. Try again in a moment.");
     await response.arrayBuffer();
@@ -98,7 +98,7 @@ async function measure(path) {
       queries: Number(timing.match(/desc="(\d+)/)[1]),
     });
   }
-  return runs.sort((a, b) => a.ms - b.ms)[2];
+  return runs.sort((a, b) => a.ms - b.ms)[1];
 }
 
 $("run").onclick = async () => {

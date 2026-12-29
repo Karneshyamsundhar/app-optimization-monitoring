@@ -2,9 +2,9 @@
 
 A store API made fast, then watched. It has a slow "before" version and an optimized "after" version with the same endpoints, so every improvement is measured under the same load.
 
-**Live demo:** https://app-optimization-monitoring.onrender.com (compare both versions yourself)
+**Live demo:** https://app-optimization-demo.onrender.com (compare both versions yourself)
 
-It runs on a free host that sleeps when idle, so the first visit can take a minute.
+The page opens at once. Its free server sleeps when idle, so the first action can take up to a minute.
 
 **Stack:** Python, FastAPI, PostgreSQL, Redis, Locust, Prometheus, Grafana, pytest, Docker, GitHub Actions
 
